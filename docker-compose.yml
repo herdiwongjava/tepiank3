@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  # 1. Database Service
+  postgres:
+    image: postgres:15-alpine
+    container_name: tepian_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root # Password sesuai request Anda
+      POSTGRES_DB: tepiank3
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - tepian_net
+
+  # 2. API Service
+  api:
+    build: ./tepiank3-api
+    container_name: tepian_api
+    restart: always
+    depends_on:
+      - postgres
+    environment:
+      # PENTING: Hostname diganti dari 'localhost' menjadi nama service 'postgres'
+      DATABASE_URL: "postgresql://postgres:root@postgres:5432/tepiank3?schema=public"
+      JWT_SECRET: "balai-k3-samarinda-tepian"
+      JWT_EXPIRES_IN: "7d"
+      PORT: 3001
+      NODE_ENV: "production"
+      # CORS: Izinkan domain tepiank3.id
+      FRONTEND_URL: "http://www.tepiank3.id,http://localhost"
+    networks:
+      - tepian_net
+
+  # 3. App Service (Nginx + React Files)
+  web:
+    build: ./tepiank3-app
+    container_name: tepian_web
+    restart: always
+    depends_on:
+      - api
+    ports:
+      - "80:80" # Akses dari luar port 80 masuk ke container port 80
+    networks:
+      - tepian_net
+
+volumes:
+  pgdata:
+
+networks:
+  tepian_net:
+    driver: bridge
